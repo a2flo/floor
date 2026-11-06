@@ -209,7 +209,6 @@ protected:
 	//! advances the current read index by "adv_elem_count" elements
 	void advance_read_index(const uint32_t adv_elem_count = 1u) {
 		assert(adv_elem_count <= count);
-		assert(read_idx + adv_elem_count <= count);
 		
 		auto next_read_idx = read_idx + adv_elem_count;
 		if (next_read_idx >= count) {
