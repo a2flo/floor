@@ -99,6 +99,15 @@ public:
 		return { data[back_offset], true };
 	}
 	
+	//! peeks at and returns the readable value at the specified "offset" in the ring buffer w/o modifying the read index,
+	//! returns { value, success }
+	std::pair<data_type, bool> peek_at(const uint32_t offset) const {
+		if (offset >= compute_current_readable_elements()) {
+			return { {}, false };
+		}
+		return { data[(read_idx + offset) % count], true };
+	}
+	
 	//! sequentially iterates from front to back over all currently readable elements,
 	//! calling "cb" for each element, which may return "true" to abort iteration
 	//! NOTE: this may modify any or all of the readable elements (e.g. [](auto& elem) { elem = 42; return false; })

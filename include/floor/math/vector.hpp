@@ -151,7 +151,7 @@ public:
 	
 	//! returns true if the vector type has a corresponding clang vector type
 	static constexpr bool has_clang_vector_type() {
-		return !std::is_same_v<decayed_scalar_type, bool>;
+		return !std::is_same_v<decayed_scalar_type, bool> && !std::is_reference_v<scalar_type>;
 	}
 	template <typename vec_type> struct clang_vector_type_spec {};
 	template <typename vec_type> requires(vec_type::has_clang_vector_type()) struct clang_vector_type_spec<vec_type> {
@@ -292,7 +292,7 @@ public:
 #endif
 	
 	//! construction from an equally sized array
-	constexpr FLOOR_VECNAME(const scalar_type (&arr)[FLOOR_VECTOR_WIDTH]) noexcept :
+	constexpr FLOOR_VECNAME(const decayed_scalar_type (&arr)[FLOOR_VECTOR_WIDTH]) noexcept :
 	x(arr[0])
 #if FLOOR_VECTOR_WIDTH >= 2
 	, y(arr[1])
