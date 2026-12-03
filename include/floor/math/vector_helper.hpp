@@ -178,6 +178,7 @@ protected: \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
+F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
 F1(rsqrt, constexpr, math::__rsqrt(val)) \
 F1(abs, constexpr, math::__abs(val)) \
@@ -225,6 +226,7 @@ F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
+F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
 F1(rsqrt, constexpr, math::__rsqrt(val)) \
 F1(abs, constexpr, math::__abs(val)) \
@@ -272,6 +274,7 @@ F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
+F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
 F1(rsqrt, constexpr, math::__rsqrt(val)) \
 F1(abs, constexpr, math::__abs(val)) \
@@ -319,6 +322,7 @@ F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
+F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
 F1(rsqrt, constexpr, math::__rsqrt(val)) \
 F1(abs, constexpr, math::__abs(val)) \

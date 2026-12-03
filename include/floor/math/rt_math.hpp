@@ -154,22 +154,31 @@ namespace fl::rt_math {
 		return min(max(val, (arithmetic_type)0), max_);
 	}
 	
-	//! wraps val to the range [0, max)
-	//! NOTE: assumes max > 0
+	//! computes x % y, the remainder of the division x / y (aka modulo) with the result taking the sign of "y"
+	//! NOTE: this follows the mathematical/GLSL definition of modulo/fmod rather than the C definition, i.e. the result has the sign of "y"
+	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
+	constexpr fp_type mfmod(const fp_type x, const fp_type y) {
+		return x - y * std::floor(x / y);
+	}
+
+	//! wraps val to the range [0, |max|)
+	//! NOTE: for wrapping behavior that wraps [0, max) if max >= 0, or (max, 0] if max < 0, use mfmod instead
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
 	static floor_inline_always fp_type wrap(const fp_type& val, const fp_type& max) {
+		const fp_type abs_max = std::abs(max);
 		fp_type next_towords_zero {};
 #if !defined(FLOOR_DEVICE)
 		if constexpr (std::is_same_v<fp_type, half>) {
-			next_towords_zero = std::bit_cast<half>(uint16_t(std::bit_cast<uint16_t>(max) - 1u));
+			next_towords_zero = std::bit_cast<half>(uint16_t(std::bit_cast<uint16_t>(abs_max) - 1u));
 		} else {
-			next_towords_zero = std::nexttoward(max, 0.0L);
+			next_towords_zero = std::nexttoward(abs_max, 0.0L);
 		}
 #else
 		using uint_type = ext::sized_unsigned_int_eqv_t<fp_type>;
-		next_towords_zero = std::bit_cast<fp_type>(uint_type(std::bit_cast<uint_type>(max) - 1u));
+		next_towords_zero = std::bit_cast<fp_type>(uint_type(std::bit_cast<uint_type>(abs_max) - 1u));
 #endif
-		return (val < fp_type(0) ? std::min(max + std::fmod(val, max), next_towords_zero) : std::fmod(val, max));
+		const auto norm_val = (const_math::is_normal(val) ? val : fp_type(0));
+		return std::min(rt_math::mfmod(norm_val, abs_max), next_towords_zero);
 	}
 	
 	//! wraps val to the range [0, max)

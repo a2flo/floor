@@ -246,14 +246,18 @@ namespace fl::const_math {
 	}
 	
 	//! computes ⌊val⌋, the largest integer value not greater than val
-	//! NOTE: not precise for huge values that don't fit into a 64-bit int!
+	//! NOTE: except for half/float, not precise for huge values that don't fit into a 64-bit int!
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
 	constexpr fp_type floor(const fp_type val) {
 		// casting to int truncates the value, which is floor(val) for positive values,
 		// but we have to subtract 1 for negative values (unless val is already floored == recasted int val)
-		const auto val_int = (int64_t)val;
-		const fp_type fval_int = (fp_type)val_int;
-		return (val >= (fp_type)0 ? fval_int : (val == fval_int ? val : fval_int - (fp_type)1));
+		fp_type fval_int = fp_type(int64_t(val));
+		if constexpr (std::is_same_v<fp_type, float>) {
+			fval_int = (val >= 8388608.0f || val <= -8388608.0f ? val : fval_int);
+		} else if constexpr (std::is_same_v<fp_type, half>) {
+			fval_int = (float(val) >= 1024.0f || float(val) <= -1024.0f ? val : fval_int);
+		}
+		return (val >= fp_type(0) ? fval_int : (val == fval_int ? val : fval_int - fp_type(1)));
 	}
 	
 	//! computes ⌈val⌉, the smallest integer value not less than val
@@ -293,6 +297,14 @@ namespace fl::const_math {
 	//! NOTE: not precise for huge values that don't fit into a 64-bit int!
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
 	constexpr fp_type fmod(const fp_type x, const fp_type y) {
+		return x - y * const_math::trunc(x / y);
+	}
+	
+	//! computes x % y, the remainder of the division x / y (aka modulo) with the result taking the sign of "y"
+	//! NOTE: not precise for huge values that don't fit into a 64-bit int!
+	//! NOTE: this follows the mathematical/GLSL definition of modulo/fmod rather than the C definition, i.e. the result has the sign of "y"
+	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
+	constexpr fp_type mfmod(const fp_type x, const fp_type y) {
 		return x - y * const_math::floor(x / y);
 	}
 	
@@ -856,16 +868,16 @@ namespace fl::const_math {
 		return (val > max ? max : (val < (arithmetic_type)0 ? (arithmetic_type)0 : val));
 	}
 	
-	//! wraps val to the range [0, max)
-	//! NOTE: assumes max > 0
+	//! wraps val to the range [0, |max|)
+	//! NOTE: for wrapping behavior that wraps [0, max) if max >= 0, or (max, 0] if max < 0, use mfmod instead
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
 	constexpr fp_type wrap(const fp_type val, const fp_type max) {
 		// essentially std::nexttoward(max, 0.0), but at compile-time
 		using uint_type = ext::sized_unsigned_int_eqv_t<fp_type>;
-		const auto next_towords_zero = std::bit_cast<fp_type>(uint_type(std::bit_cast<uint_type>(max) - 1u));
-		return (val < fp_type(0) ?
-				const_math::min(max + const_math::fmod(val, max), next_towords_zero) :
-				const_math::fmod(val, max));
+		const auto abs_max = const_math::abs(max);
+		const auto next_towords_zero = std::bit_cast<fp_type>(uint_type(std::bit_cast<uint_type>(abs_max) - 1u));
+		const auto norm_val = (is_normal(val) ? val : fp_type(0));
+		return const_math::min(const_math::mfmod(norm_val, abs_max), next_towords_zero);
 	}
 	
 	//! wraps val to the range [0, max)
@@ -1525,6 +1537,7 @@ namespace fl::math {
 	
 	// standard functions:
 	FLOOR_CONST_SELECT_2(fmod, const_math::fmod, std::fmod, float)
+	FLOOR_CONST_SELECT_2(mfmod, const_math::mfmod, rt_math::mfmod, float)
 	FLOOR_CONST_SELECT_1(sqrt, const_math::sqrt, std::sqrt, float)
 	FLOOR_CONST_SELECT_1(abs, const_math::abs, std::fabs, float)
 	FLOOR_CONST_SELECT_1(floor, const_math::floor, std::floor, float)
@@ -1555,6 +1568,7 @@ namespace fl::math {
 	
 #if !defined(FLOOR_DEVICE_NO_DOUBLE)
 	FLOOR_CONST_SELECT_2(fmod, const_math::fmod, std::fmod, double)
+	FLOOR_CONST_SELECT_2(mfmod, const_math::mfmod, rt_math::mfmod, double)
 	FLOOR_CONST_SELECT_1(sqrt, const_math::sqrt, std::sqrt, double)
 	FLOOR_CONST_SELECT_1(abs, const_math::abs, std::fabs, double)
 	FLOOR_CONST_SELECT_1(floor, const_math::floor, std::floor, double)
@@ -1586,6 +1600,7 @@ namespace fl::math {
 	
 #if !defined(FLOOR_DEVICE) || (defined(FLOOR_DEVICE_HOST_COMPUTE) && !defined(FLOOR_DEVICE_HOST_COMPUTE_IS_DEVICE))
 	FLOOR_CONST_SELECT_2(fmod, const_math::fmod, ::fmodl, long double)
+	FLOOR_CONST_SELECT_2(mfmod, const_math::mfmod, rt_math::mfmod, long double)
 	FLOOR_CONST_SELECT_1(sqrt, const_math::sqrt, ::sqrtl, long double)
 	FLOOR_CONST_SELECT_1(abs, const_math::abs, ::fabsl, long double)
 	FLOOR_CONST_SELECT_1(floor, const_math::floor, ::floorl, long double)
@@ -1887,6 +1902,7 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, half)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, half)
 	FLOOR_CONST_SELECT_2(fmod, const_math::fmod, std::fmod, half)
+	FLOOR_CONST_SELECT_2(mfmod, const_math::mfmod, rt_math::mfmod, half)
 	FLOOR_CONST_SELECT_1(sqrt, const_math::sqrt, std::sqrt, half)
 	FLOOR_CONST_SELECT_1(rsqrt, const_math::rsqrt, const_math::native_rsqrt, half)
 	FLOOR_CONST_SELECT_1(abs, const_math::abs, std::abs, half)
