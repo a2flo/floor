@@ -856,6 +856,7 @@ enable_renderer(enable_renderer_) {
 			// these are not needed and interfere with Nsight
 			"VK_KHR_pipeline_binary",
 			"VK_KHR_pipeline_library",
+			"VK_KHR_pipeline_library_group_handles",
 		};
 		static constexpr const std::array filtered_exts_vk14 {
 			// deprecated, now in core 1.4
@@ -888,14 +889,14 @@ enable_renderer(enable_renderer_) {
 			// filter out certain extensions that we don't want
 			bool is_filtered = false;
 			for (const auto& filtered_ext : filtered_exts) {
-				if (ext_name.find(filtered_ext) != std::string::npos) {
+				if (ext_name == filtered_ext) {
 					is_filtered = true;
 					break;
 				}
 			}
 			if (device_vulkan_version >= VULKAN_VERSION::VULKAN_1_4) {
 				for (const auto& filtered_ext : filtered_exts_vk14) {
-					if (ext_name.find(filtered_ext) != std::string::npos) {
+					if (ext_name == filtered_ext) {
 						is_filtered = true;
 						break;
 					}
