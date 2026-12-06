@@ -32,6 +32,15 @@
 
 namespace fl {
 
+static constexpr size_t metal_adjust_slice_data_size(const size_t slice_data_size, const IMAGE_TYPE image_type, const uint4 image_dim) {
+	auto ret = slice_data_size;
+	if (image_dim_count(image_type) == 3) {
+		// in Metal, the slice data size / "bytesPerImage" actually refers to the 2D image size for 3D images
+		ret /= image_dim.z;
+	}
+	return ret;
+}
+
 // TODO: proper error (return) value handling everywhere
 
 metal_image::metal_image(const device_queue& cqueue,
@@ -486,6 +495,7 @@ bool metal_image::create_internal(const bool copy_host_data, const device_queue&
 						dim_count >= 3 ? std::max(mip_image_dim.z, 1u) : 1,
 					}
 				};
+				const auto bytes_per_image = (is_compressed ? 0 : metal_adjust_slice_data_size(slice_data_size, image_type, image_dim));
 				for (size_t slice = 0; slice < slice_count; ++slice) {
 					auto slice_data = data.subspan(slice * slice_data_size, slice_data_size);
 					[image replaceRegion:mipmap_region
@@ -493,7 +503,7 @@ bool metal_image::create_internal(const bool copy_host_data, const device_queue&
 								   slice:slice
 							   withBytes:slice_data.data()
 							 bytesPerRow:bytes_per_row
-						   bytesPerImage:(is_compressed ? 0 : slice_data_size)];
+						   bytesPerImage:bytes_per_image];
 				}
 				
 				// mip-level image data provided by user, advance pointer
@@ -712,7 +722,7 @@ bool metal_image::write(const device_queue& cqueue, const void* src, const size_
 							   slice:slice
 						   withBytes:cpy_host_data.data()
 						 bytesPerRow:(is_compressed ? 0 : bytes_per_row)
-					   bytesPerImage:write_slice_data_size];
+					   bytesPerImage:metal_adjust_slice_data_size(write_slice_data_size, image_type, image_dim)];
 				cpy_host_data = cpy_host_data.subspan(write_slice_data_size, cpy_host_data.size_bytes() - write_slice_data_size);
 			}
 			return true;
@@ -799,6 +809,7 @@ bool metal_image::zero(const device_queue& cqueue) {
 																												 const uint32_t& slice_data_size,
 																												 const uint32_t&) {
 				const auto bytes_per_row = image_bytes_per_pixel(shim_image_type) * std::max(mip_image_dim.x, 1u);
+				const auto src_bytes_per_image = metal_adjust_slice_data_size(slice_data_size, image_type, image_dim);
 				for (size_t slice = 0; slice < layer_count; ++slice) {
 					const MTLSize copy_size {
 						std::max(mip_image_dim.x, 1u),
@@ -808,7 +819,7 @@ bool metal_image::zero(const device_queue& cqueue) {
 					[blit_encoder copyFromBuffer:mtl_zero_buffer
 									sourceOffset:0
 							   sourceBytesPerRow:(is_compressed ? 0 : bytes_per_row)
-							 sourceBytesPerImage:slice_data_size
+							 sourceBytesPerImage:src_bytes_per_image
 									  sourceSize:copy_size
 									   toTexture:image
 								destinationSlice:slice
@@ -899,10 +910,11 @@ void* floor_nullable __attribute__((aligned(128))) metal_image::map(const device
 					dim_count >= 3 ? std::max(mip_image_dim.z, 1u) : 1,
 				}
 			};
-			for(size_t slice = 0; slice < layer_count; ++slice) {
+			const auto bytes_per_image = metal_adjust_slice_data_size(slice_data_size, image_type, image_dim);
+			for (size_t slice = 0; slice < layer_count; ++slice) {
 				[image getBytes:cpy_host_ptr
 					bytesPerRow:(is_compressed ? 0 : bytes_per_row)
-				  bytesPerImage:slice_data_size
+				  bytesPerImage:bytes_per_image
 					 fromRegion:mipmap_region
 					mipmapLevel:level
 						  slice:slice];
@@ -980,6 +992,7 @@ bool metal_image::unmap(const device_queue& cqueue, void* floor_nullable __attri
 						dim_count >= 3 ? std::max(mip_image_dim.z, 1u) : 1,
 					}
 				};
+				const auto bytes_per_image = metal_adjust_slice_data_size(slice_data_size, image_type, image_dim);
 				for (size_t slice = 0; slice < layer_count; ++slice) {
 					assert(cpy_host_data.size_bytes() >= slice_data_size);
 					[image replaceRegion:mipmap_region
@@ -987,7 +1000,7 @@ bool metal_image::unmap(const device_queue& cqueue, void* floor_nullable __attri
 								   slice:slice
 							   withBytes:cpy_host_data.data()
 							 bytesPerRow:(is_compressed ? 0 : bytes_per_row)
-						   bytesPerImage:slice_data_size];
+						   bytesPerImage:bytes_per_image];
 					cpy_host_data = cpy_host_data.subspan(slice_data_size, cpy_host_data.size_bytes() - slice_data_size);
 				}
 				return true;
