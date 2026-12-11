@@ -29,6 +29,14 @@
 #include <malloc.h>
 #include <wchar.h>
 #undef __unused__
+
+// preempt MinGW doing weird things with __cpuid
+#include <cpuid.h>
+static inline void floor_cpuid(auto a, auto& b, auto& c, auto& d, auto& e) {
+	__cpuid(a, b, c, d, e);
+}
+#undef __cpuid
+
 #endif
 
 #if defined(_MSC_VER)

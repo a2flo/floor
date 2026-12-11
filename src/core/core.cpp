@@ -17,13 +17,18 @@
  */
 
 #if defined(__x86_64__)
+
 #if defined(__cpuid)
+#if !defined(MINGW) // for MinGW already handled in platform.hpp
 #error "__cpuid should not yet be defined at this point!"
 #endif
 #include <cpuid.h>
 #define floor_cpuid(a, b, c, d, e) __cpuid(a, b, c, d, e)
+#endif
+
 #elif defined(__APPLE__) && defined(__aarch64__)
 #include <mach-o/arch.h>
+
 #else
 #error "unhandled arch"
 #endif
