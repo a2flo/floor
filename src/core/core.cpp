@@ -16,6 +16,18 @@
  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#if defined(__x86_64__)
+#if defined(__cpuid)
+#error "__cpuid should not yet be defined at this point!"
+#endif
+#include <cpuid.h>
+#define floor_cpuid(a, b, c, d, e) __cpuid(a, b, c, d, e)
+#elif defined(__APPLE__) && defined(__aarch64__)
+#include <mach-o/arch.h>
+#else
+#error "unhandled arch"
+#endif
+
 #include <floor/core/core.hpp>
 #include <floor/core/unicode.hpp>
 #include <floor/core/cpp_ext.hpp>
@@ -36,17 +48,6 @@
 
 #if !defined(__WINDOWS__)
 #include <dirent.h>
-#endif
-
-#if defined(__x86_64__)
-#if defined(__cpuid)
-#error "__cpuid should not yet be defined at this point!"
-#endif
-#include <cpuid.h>
-#elif defined(__APPLE__) && defined(__aarch64__)
-#include <mach-o/arch.h>
-#else
-#error "unhandled arch"
 #endif
 
 #if defined(__APPLE__)
@@ -640,7 +641,7 @@ uint4 get_windows_version() {
 bool cpu_has_fma() {
 #if defined(__x86_64__)
 	int eax, ebx, ecx, edx;
-	__cpuid(1, eax, ebx, ecx, edx);
+	floor_cpuid(1, eax, ebx, ecx, edx);
 	return (ecx & bit_FMA) > 0;
 #else
 	return true; // armv8
@@ -650,7 +651,7 @@ bool cpu_has_fma() {
 bool cpu_has_avx() {
 #if defined(__x86_64__)
 	int eax, ebx, ecx, edx;
-	__cpuid(1, eax, ebx, ecx, edx);
+	floor_cpuid(1, eax, ebx, ecx, edx);
 	return (ecx & bit_AVX) > 0;
 #else
 	return false;
@@ -711,14 +712,14 @@ std::string get_cpu_name() {
 	// we can get the actual CPU name quite easily on x86 through cpuid instructions
 	// cpuid magic
 	uint32_t eax, ebx, ecx, edx;
-	__cpuid(0x80000000u, eax, ebx, ecx, edx);
+	floor_cpuid(0x80000000u, eax, ebx, ecx, edx);
 	if(eax >= 0x80000004u) {
 		char cpuid_name[49];
 		memset(cpuid_name, 0, std::size(cpuid_name));
 		size_t i = 0;
 		for(uint32_t id = 0x80000002u; id <= 0x80000004u; ++id) {
 			uint32_t vals[4];
-			__cpuid(id, vals[0], vals[1], vals[2], vals[3]);
+			floor_cpuid(id, vals[0], vals[1], vals[2], vals[3]);
 			for(size_t vidx = 0; vidx < std::size(vals); ++vidx) {
 				for(size_t bidx = 0; bidx < 4; ++bidx) {
 					cpuid_name[i++] = char(vals[vidx] & 0xFFu);
