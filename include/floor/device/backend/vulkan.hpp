@@ -24,6 +24,9 @@
 #define FLOOR_DEVICE_INFO_HAS_REVERSE_BITS_32 1
 #define FLOOR_DEVICE_INFO_HAS_REVERSE_BITS_64 1
 
+// we have support for 32-bit float fractional
+#define FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32 1
+
 // similar to Metal, Vulkan id handling functions will be handled on the compiler side and replaced with builtin variables
 FLOOR_GLOBAL_ID_RANGE_ATTR const_func uint32_t get_global_id(uint32_t dim) asm("floor.builtin.global_id.i32");
 FLOOR_GLOBAL_SIZE_RANGE_ATTR const_func uint32_t get_global_size(uint32_t dim) asm("floor.builtin.global_size.i32");
@@ -93,6 +96,8 @@ inline const_func uint16_t floor_rt_popcount(uint16_t x) {
 inline const_func uint64_t floor_rt_popcount(uint64_t x) {
 	return floor_rt_popcount(uint32_t(x)) + floor_rt_popcount(uint32_t(x >> 32ull));
 }
+
+const_func float floor_rt_fractional(float) asm("floor.fractional.f32");
 
 } // namespace fl
 

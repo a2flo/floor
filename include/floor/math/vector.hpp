@@ -1162,7 +1162,7 @@ public:
 	//! computes "this % div", the remainder of the division "this / div" (aka modulo) with the result taking the sign of "div"
 	//! NOTE: this follows the mathematical/GLSL definition of modulo/fmod rather than the C definition, i.e. the result has the sign of "div"
 	template <typename fp_type = decayed_scalar_type> requires(ext::is_floating_point_v<fp_type>)
-	constexpr vector_type mfmodded(const decayed_scalar_type div) {
+	constexpr vector_type mfmodded(const decayed_scalar_type div) const {
 		return {
 			vector_helper<decayed_scalar_type>::mfmod(x, div),
 #if FLOOR_VECTOR_WIDTH >= 2
@@ -1180,7 +1180,7 @@ public:
 	//! computes "this % div", the remainder of the division "this / div" (aka modulo) with the result taking the sign of "div"
 	//! NOTE: this follows the mathematical/GLSL definition of modulo/fmod rather than the C definition, i.e. the result has the sign of "div"
 	template <typename fp_type = decayed_scalar_type> requires(ext::is_floating_point_v<fp_type>)
-	constexpr vector_type mfmodded(const vector_type div) {
+	constexpr vector_type mfmodded(const vector_type div) const {
 		return {
 			vector_helper<decayed_scalar_type>::mfmod(x, div.x),
 #if FLOOR_VECTOR_WIDTH >= 2

@@ -24,6 +24,9 @@
 #define FLOOR_DEVICE_INFO_HAS_REVERSE_BITS_32 1
 #define FLOOR_DEVICE_INFO_HAS_REVERSE_BITS_64 1
 
+// we have support for 32-bit float fractional
+#define FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32 1
+
 namespace std {
 	// straightforward wrapping, use the fast_* version when possible
 	const_func metal_func float sqrt(float) asm("air.fast_sqrt.f32");
@@ -183,6 +186,8 @@ const_func metal_func uint64_t floor_rt_reverse_bits(uint64_t value) {
 	const auto high_rev = floor_rt_reverse_bits(uint32_t(value >> 32ull));
 	return (uint64_t(low_rev) << 32ull) | uint64_t(high_rev);
 }
+
+const_func metal_func float floor_rt_fractional(float) asm("air.fast_fract.f32");
 
 } // namespace fl
 

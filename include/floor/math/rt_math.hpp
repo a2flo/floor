@@ -344,6 +344,11 @@ namespace fl::rt_math {
 	//! returns the fractional part of val
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
 	static floor_inline_always fp_type fractional(const fp_type& val) {
+#if defined(FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32) && FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32 == 1
+		if constexpr (std::is_same_v<fp_type, float>) {
+			return fl::floor_rt_fractional(val);
+		}
+#endif
 		return (val - std::floor(val));
 	}
 	
