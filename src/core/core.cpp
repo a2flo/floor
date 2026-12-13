@@ -18,8 +18,8 @@
 
 #if defined(__x86_64__)
 
-#if defined(__cpuid)
 #if !defined(MINGW) // for MinGW already handled in platform.hpp
+#if defined(__cpuid)
 #error "__cpuid should not yet be defined at this point!"
 #endif
 #include <cpuid.h>
