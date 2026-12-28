@@ -54,8 +54,8 @@ done
 rm -Rf build 2>/dev/null
 
 # download src
-LLVM_REV=41321f91a01018dc40f842181e6901e727dff21e
-LLVM_SPIRV_REV=1f934f7a2dba3d4295787d4e4d32f315e7755f8a
+LLVM_REV=6d65083284114020c8f7a46a3381067b07ea4d17
+LLVM_SPIRV_REV=cbefbdd00820c4af36790e9c76e242a081873258
 if [ ! -d llvm ]; then
 	git clone -b floor_toolchain_1406 https://github.com/a2flo/floor_llvm.git llvm
 	cd llvm
