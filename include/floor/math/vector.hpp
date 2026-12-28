@@ -174,8 +174,7 @@ public:
 	using clang_vector_type = typename clang_vector_type_spec<vector_type>::clang_vector_type;
 	
 	//! type of the scalar interpolator when doing linear/cubic/catmull-rom interpolation
-	//! NOTE: defaults to float for all non-floating-point types
-	using interpolation_scalar_type = std::conditional_t<ext::is_floating_point_v<decayed_scalar_type>, decayed_scalar_type, float>;
+	using interpolation_scalar_type = ext::floating_eqv_t<decayed_scalar_type>;
 	//! type of the vector interpolator when doing linear/cubic/catmull-rom interpolation
 	using interpolation_vector_type = FLOOR_VECNAME<interpolation_scalar_type>;
 	
@@ -933,25 +932,21 @@ public:
 	FLOOR_VEC_FUNC(vector_helper<decayed_scalar_type>::rint, rint, rinted)
 	
 	//! clamps all components of this vector to [min, max]
-	FLOOR_VEC_FUNC_ARGS(math::clamp, clamp, clamped,
+	FLOOR_VEC_FUNC_ARGS(vector_helper<decayed_scalar_type>::clamp, clamp, clamped,
 						(const scalar_type& min, const scalar_type& max),
 						min, max)
-	//! clamps all components of this vector to [0, max]
-	FLOOR_VEC_FUNC_ARGS(math::clamp, clamp, clamped,
-						(const scalar_type& max),
-						max)
 	
 	//! clamps all components of this vector to [min, max]
 	constexpr vector_type& clamp(const vector_type& min, const vector_type& max) {
-		x = math::clamp(x, min.x, max.x);
+		x = vector_helper<decayed_scalar_type>::clamp(x, min.x, max.x);
 #if FLOOR_VECTOR_WIDTH >= 2
-		y = math::clamp(y, min.y, max.y);
+		y = vector_helper<decayed_scalar_type>::clamp(y, min.y, max.y);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 3
-		z = math::clamp(z, min.z, max.z);
+		z = vector_helper<decayed_scalar_type>::clamp(z, min.z, max.z);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 4
-		w = math::clamp(w, min.w, max.w);
+		w = vector_helper<decayed_scalar_type>::clamp(w, min.w, max.w);
 #endif
 		return *this;
 	}
@@ -959,24 +954,10 @@ public:
 	constexpr vector_type clamped(const vector_type& min, const vector_type& max) const {
 		return vector_type(*this).clamp(min, max);
 	}
-	//! clamps all components of this vector to [0, max]
-	constexpr vector_type& clamp(const vector_type& max) {
-		x = math::clamp(x, max.x);
-#if FLOOR_VECTOR_WIDTH >= 2
-		y = math::clamp(y, max.y);
-#endif
-#if FLOOR_VECTOR_WIDTH >= 3
-		z = math::clamp(z, max.z);
-#endif
-#if FLOOR_VECTOR_WIDTH >= 4
-		w = math::clamp(w, max.w);
-#endif
-		return *this;
-	}
-	//! clamps all components of this vector to [0, max]
-	constexpr vector_type clamped(const vector_type& max) const {
-		return vector_type(*this).clamp(max);
-	}
+	
+	//! for floating point types: clamps all components of this vector to [0, 1]
+	//! for all other types: keeps the value as-is
+	FLOOR_VEC_FUNC(vector_helper<decayed_scalar_type>::saturate, saturate, saturated)
 	
 	//! wraps all components of this vector around/to [0, max)
 	FLOOR_VEC_FUNC_ARGS(math::wrap, wrap, wrapped,
@@ -2084,59 +2065,59 @@ public:
 	
 	//! linearly interpolates this vector with another vector according to interp
 	constexpr vector_type& interpolate(const vector_type& vec, const interpolation_scalar_type& interp) {
-		x = const_math::interpolate(x, vec.x, interp);
+		x = vector_helper<decayed_scalar_type>::interpolate(x, vec.x, interp);
 #if FLOOR_VECTOR_WIDTH >= 2
-		y = const_math::interpolate(y, vec.y, interp);
+		y = vector_helper<decayed_scalar_type>::interpolate(y, vec.y, interp);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 3
-		z = const_math::interpolate(z, vec.z, interp);
+		z = vector_helper<decayed_scalar_type>::interpolate(z, vec.z, interp);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 4
-		w = const_math::interpolate(w, vec.w, interp);
+		w = vector_helper<decayed_scalar_type>::interpolate(w, vec.w, interp);
 #endif
 		return *this;
 	}
 	//! linearly interpolates this vector with another vector according to interp
 	constexpr vector_type& interpolate(const vector_type& vec, const interpolation_vector_type& interp) {
-		x = const_math::interpolate(x, vec.x, interp.x);
+		x = vector_helper<decayed_scalar_type>::interpolate(x, vec.x, interp.x);
 #if FLOOR_VECTOR_WIDTH >= 2
-		y = const_math::interpolate(y, vec.y, interp.y);
+		y = vector_helper<decayed_scalar_type>::interpolate(y, vec.y, interp.y);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 3
-		z = const_math::interpolate(z, vec.z, interp.z);
+		z = vector_helper<decayed_scalar_type>::interpolate(z, vec.z, interp.z);
 #endif
 #if FLOOR_VECTOR_WIDTH >= 4
-		w = const_math::interpolate(w, vec.w, interp.w);
+		w = vector_helper<decayed_scalar_type>::interpolate(w, vec.w, interp.w);
 #endif
 		return *this;
 	}
 	//! returns the linear interpolation between this vector and another vector according to interp
 	constexpr vector_type interpolated(const vector_type& vec, const interpolation_scalar_type& interp) const {
 		return {
-			const_math::interpolate(x, vec.x, interp),
+			vector_helper<decayed_scalar_type>::interpolate(x, vec.x, interp),
 #if FLOOR_VECTOR_WIDTH >= 2
-			const_math::interpolate(y, vec.y, interp),
+			vector_helper<decayed_scalar_type>::interpolate(y, vec.y, interp),
 #endif
 #if FLOOR_VECTOR_WIDTH >= 3
-			const_math::interpolate(z, vec.z, interp),
+			vector_helper<decayed_scalar_type>::interpolate(z, vec.z, interp),
 #endif
 #if FLOOR_VECTOR_WIDTH >= 4
-			const_math::interpolate(w, vec.w, interp)
+			vector_helper<decayed_scalar_type>::interpolate(w, vec.w, interp)
 #endif
 		};
 	}
 	//! returns the linear interpolation between this vector and another vector according to interp
 	constexpr vector_type interpolated(const vector_type& vec, const interpolation_vector_type& interp) const {
 		return {
-			const_math::interpolate(x, vec.x, interp.x),
+			vector_helper<decayed_scalar_type>::interpolate(x, vec.x, interp.x),
 #if FLOOR_VECTOR_WIDTH >= 2
-			const_math::interpolate(y, vec.y, interp.y),
+			vector_helper<decayed_scalar_type>::interpolate(y, vec.y, interp.y),
 #endif
 #if FLOOR_VECTOR_WIDTH >= 3
-			const_math::interpolate(z, vec.z, interp.z),
+			vector_helper<decayed_scalar_type>::interpolate(z, vec.z, interp.z),
 #endif
 #if FLOOR_VECTOR_WIDTH >= 4
-			const_math::interpolate(w, vec.w, interp.w)
+			vector_helper<decayed_scalar_type>::interpolate(w, vec.w, interp.w)
 #endif
 		};
 	}

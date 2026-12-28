@@ -144,20 +144,43 @@ namespace fl::rt_math {
 	static floor_inline_always constexpr arithmetic_type clamp(const arithmetic_type& val,
 															   const arithmetic_type& min_,
 															   const arithmetic_type& max_) {
+#if defined(FLOOR_DEVICE_INFO_HAS_CLAMP) && FLOOR_DEVICE_INFO_HAS_CLAMP == 1
+		if constexpr (std::is_same_v<arithmetic_type, int8_t> ||
+					  std::is_same_v<arithmetic_type, int16_t> ||
+					  std::is_same_v<arithmetic_type, int32_t> ||
+					  std::is_same_v<arithmetic_type, int64_t> ||
+					  std::is_same_v<arithmetic_type, uint8_t> ||
+					  std::is_same_v<arithmetic_type, uint16_t> ||
+					  std::is_same_v<arithmetic_type, uint32_t> ||
+					  std::is_same_v<arithmetic_type, uint64_t> ||
+					  std::is_same_v<arithmetic_type, float> ||
+					  std::is_same_v<arithmetic_type, half>) {
+			return fl::floor_rt_clamp(val, min_, max_);
+		}
+#endif
 		return min(max(val, min_), max_);
 	}
 	
-	//! clamps val to the range [0, max]
-	template <typename arithmetic_type> requires(ext::is_arithmetic_v<arithmetic_type>)
-	static floor_inline_always constexpr arithmetic_type clamp(const arithmetic_type& val,
-															   const arithmetic_type& max_) {
-		return min(max(val, (arithmetic_type)0), max_);
+	//! clamps val to [0, 1]
+	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
+	static floor_inline_always constexpr fp_type saturate(const fp_type val) {
+#if defined(FLOOR_DEVICE_INFO_HAS_SATURATE_F32) && FLOOR_DEVICE_INFO_HAS_SATURATE_F32 == 1
+		if constexpr (std::is_same_v<fp_type, float>) {
+			return fl::floor_rt_saturate(val);
+		}
+#endif
+#if defined(FLOOR_DEVICE_INFO_HAS_SATURATE_F16) && FLOOR_DEVICE_INFO_HAS_SATURATE_F16 == 1
+		if constexpr (std::is_same_v<fp_type, half>) {
+			return fl::floor_rt_saturate(val);
+		}
+#endif
+		return clamp(val, fp_type(0), fp_type(1));
 	}
 	
 	//! computes x % y, the remainder of the division x / y (aka modulo) with the result taking the sign of "y"
 	//! NOTE: this follows the mathematical/GLSL definition of modulo/fmod rather than the C definition, i.e. the result has the sign of "y"
 	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
-	constexpr fp_type mfmod(const fp_type x, const fp_type y) {
+	static floor_inline_always constexpr fp_type mfmod(const fp_type x, const fp_type y) {
 		return x - y * std::floor(x / y);
 	}
 
@@ -339,6 +362,34 @@ namespace fl::rt_math {
 	static floor_inline_always uint_type shmwrap(const uint_type val, const uint_type max, const uint_type gap) {
 		using signed_type = ext::signed_eqv_t<uint_type>;
 		return uint_type(rt_math::shmwrap(signed_type(val), signed_type(max), signed_type(gap)));
+	}
+	
+	//! computes the linear interpolation between a and b (with t = 0 -> a, t = 1 -> b)
+	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
+	static floor_inline_always fp_type interpolate(const fp_type a, const fp_type b, const fp_type t) {
+#if defined(FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F32) && FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F32 == 1
+		if constexpr (std::is_same_v<fp_type, float>) {
+			return fl::floor_rt_interpolate(a, b, t);
+		}
+#endif
+#if defined(FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F16) && FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F16 == 1
+		if constexpr (std::is_same_v<fp_type, half>) {
+			return fl::floor_rt_interpolate(a, b, t);
+		}
+#endif
+#if !defined(FLOOR_DEVICE) || defined(FLOOR_DEVICE_HOST_COMPUTE) || defined(FLOOR_DEVICE_INFO_HAS_FMA_0)
+		return ((b - a) * t + a);
+#else
+		return std::fma(t, b, std::fma(-t, a, a));
+#endif
+	}
+	
+	//! computes the linear interpolation between a and b (with t = 0 -> a, t = 1 -> b)
+	//! NOTE: to be used with non-floating-point types, the interpolator must be a floating point type still
+	template <typename any_type, typename fp_type> requires(!ext::is_floating_point_v<any_type> &&
+															ext::is_floating_point_v<fp_type>)
+	static floor_inline_always any_type interpolate(const any_type a, const any_type b, const fp_type t) {
+		return any_type(fp_type(b - a) * t) + a;
 	}
 	
 	//! returns the fractional part of val

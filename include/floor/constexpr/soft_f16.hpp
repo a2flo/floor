@@ -96,6 +96,14 @@ struct soft_f16 {
 	}
 #endif
 	
+	//! explicitly converts to int8_t
+	explicit constexpr operator int8_t() const {
+		return (int8_t)to_float();
+	}
+	//! explicitly converts to int16_t
+	explicit constexpr operator int16_t() const {
+		return (int16_t)to_float();
+	}
 	//! explicitly converts to int32_t
 	explicit constexpr operator int32_t() const {
 		return (int32_t)to_float();
@@ -103,6 +111,28 @@ struct soft_f16 {
 	//! explicitly converts to int64_t
 	explicit constexpr operator int64_t() const {
 		return (int64_t)to_float();
+	}
+	
+	//! explicitly converts to uint8_t
+	explicit constexpr operator uint8_t() const {
+		return (uint8_t)to_float();
+	}
+	//! explicitly converts to uint16_t
+	explicit constexpr operator uint16_t() const {
+		return (uint16_t)to_float();
+	}
+	//! explicitly converts to uint32_t
+	explicit constexpr operator uint32_t() const {
+		return (uint32_t)to_float();
+	}
+	//! explicitly converts to uint64_t
+	explicit constexpr operator uint64_t() const {
+		return (uint64_t)to_float();
+	}
+	
+	//! explicitly converts to bool
+	explicit constexpr operator bool() const {
+		return (bool)to_float();
 	}
 	
 #define FLOOR_F16_OP(op) \

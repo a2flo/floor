@@ -862,10 +862,10 @@ namespace fl::const_math {
 		return (val > max ? max : (val < min ? min : val));
 	}
 	
-	//! clamps val to the range [0, max]
-	template <typename arithmetic_type> requires(ext::is_arithmetic_v<arithmetic_type>)
-	constexpr arithmetic_type clamp(const arithmetic_type val, const arithmetic_type max) {
-		return (val > max ? max : (val < (arithmetic_type)0 ? (arithmetic_type)0 : val));
+	//! clamps val to [0, 1]
+	template <typename fp_type> requires(ext::is_floating_point_v<fp_type>)
+	constexpr fp_type saturate(const fp_type val) {
+		return clamp(val, fp_type(0), fp_type(1));
 	}
 	
 	//! wraps val to the range [0, |max|)
@@ -1491,6 +1491,13 @@ namespace fl::math {
 #define FLOOR_CONST_SELECT_ARG_EXP_1(prefix, sep) prefix arg_0
 #define FLOOR_CONST_SELECT_ARG_EXP_2(prefix, sep) prefix arg_0 sep prefix arg_1
 #define FLOOR_CONST_SELECT_ARG_EXP_3(prefix, sep) prefix arg_0 sep prefix arg_1 sep prefix arg_2
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_1(type_prefix, sep) type_prefix arg_0
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_2(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_3(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1 sep type_prefix arg_2
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_3H(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1 sep const half arg_2
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_3F(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1 sep const float arg_2
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_3D(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1 sep const double arg_2
+#define FLOOR_CONST_SELECT_ARG_TYPE_EXP_3LD(type_prefix, sep) type_prefix arg_0 sep type_prefix arg_1 sep const long double arg_2
 #define FLOOR_CONST_SELECT_EIF_EXP_1() arg_0 == arg_0
 #define FLOOR_CONST_SELECT_EIF_EXP_2() arg_0 == arg_0 && arg_1 == arg_1
 #define FLOOR_CONST_SELECT_EIF_EXP_3() arg_0 == arg_0 && arg_1 == arg_1 && arg_2 == arg_2
@@ -1499,41 +1506,49 @@ namespace fl::math {
 #define FLOOR_COMMA ,
 #define FLOOR_AMP &
 	
-#define FLOOR_CONST_SELECT(ARG_EXPANDER, ENABLE_IF_EXPANDER, func_name, ce_func, rt_func, type, overload_suffix) \
+#define FLOOR_CONST_SELECT(ARG_EXPANDER, ARG_TYPE_EXPANDER, ENABLE_IF_EXPANDER, func_name, ce_func, rt_func, type, overload_suffix) \
 	/* direct call - run-time */ \
-	static __attribute__((always_inline, flatten)) inline auto func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) { \
+	static __attribute__((always_inline, flatten)) inline auto func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) { \
 		return rt_func (ARG_EXPANDER(, FLOOR_COMMA)); \
 	} \
 	/* direct call - constexpr */ \
-	static __attribute__((always_inline, flatten)) inline constexpr auto func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) \
+	static __attribute__((always_inline, flatten)) inline constexpr auto func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) \
 	__attribute__((enable_if(ENABLE_IF_EXPANDER(), ""))) { \
 		return ce_func (ARG_EXPANDER(, FLOOR_COMMA)); \
 	} \
 	\
 	/* forwarded call prototype - run-time */ \
-	static __attribute__((always_inline, flatten)) inline auto __ ## func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) \
+	static __attribute__((always_inline, flatten)) inline auto __ ## func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) \
 	asm("floor_const_select_" #func_name "_" #type overload_suffix ); \
 	/* forwarded call prototype - constexpr */ \
-	static __attribute__((always_inline, flatten)) inline constexpr auto __ ## func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) \
+	static __attribute__((always_inline, flatten)) inline constexpr auto __ ## func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) \
 	__attribute__((enable_if(ARG_EXPANDER(!__builtin_constant_p FLOOR_PAREN_LEFT FLOOR_AMP, FLOOR_PAREN_RIGHT &&)), ""))) \
 	asm("floor_const_select_" #func_name "_" #type overload_suffix ); \
 	\
 	/* forwarded call - constexpr */ \
-	static __attribute__((always_inline, flatten)) inline constexpr auto __ ## func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) \
+	static __attribute__((always_inline, flatten)) inline constexpr auto __ ## func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) \
 	__attribute__((enable_if(ARG_EXPANDER(!__builtin_constant_p FLOOR_PAREN_LEFT FLOOR_AMP, FLOOR_PAREN_RIGHT &&)), ""))) { \
 		return ce_func (ARG_EXPANDER(, FLOOR_COMMA)); \
 	} \
 	/* forwarded call - run-time */ \
-	static __attribute__((always_inline, flatten)) inline auto __ ## func_name (ARG_EXPANDER(const type, FLOOR_COMMA)) { \
+	static __attribute__((always_inline, flatten)) inline auto __ ## func_name (ARG_TYPE_EXPANDER(const type, FLOOR_COMMA)) { \
 		return rt_func (ARG_EXPANDER(, FLOOR_COMMA)); \
 	}
 	
 #define FLOOR_CONST_SELECT_1(func_name, ce_func, rt_func, type, ...) \
-	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_1, FLOOR_CONST_SELECT_EIF_EXP_1, func_name, ce_func, rt_func, type, "_1" __VA_ARGS__)
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_1, FLOOR_CONST_SELECT_ARG_TYPE_EXP_1, FLOOR_CONST_SELECT_EIF_EXP_1, func_name, ce_func, rt_func, type, "_1" __VA_ARGS__)
 #define FLOOR_CONST_SELECT_2(func_name, ce_func, rt_func, type, ...) \
-	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_2, FLOOR_CONST_SELECT_EIF_EXP_2, func_name, ce_func, rt_func, type, "_2" __VA_ARGS__)
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_2, FLOOR_CONST_SELECT_ARG_TYPE_EXP_2, FLOOR_CONST_SELECT_EIF_EXP_2, func_name, ce_func, rt_func, type, "_2" __VA_ARGS__)
 #define FLOOR_CONST_SELECT_3(func_name, ce_func, rt_func, type, ...) \
-	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3" __VA_ARGS__)
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_ARG_TYPE_EXP_3, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3" __VA_ARGS__)
+#define FLOOR_CONST_SELECT_3H(func_name, ce_func, rt_func, type, ...) \
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_ARG_TYPE_EXP_3H, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3h" __VA_ARGS__)
+#define FLOOR_CONST_SELECT_3F(func_name, ce_func, rt_func, type, ...) \
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_ARG_TYPE_EXP_3F, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3f" __VA_ARGS__)
+#define FLOOR_CONST_SELECT_3D(func_name, ce_func, rt_func, type, ...) \
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_ARG_TYPE_EXP_3D, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3d" __VA_ARGS__)
+#define FLOOR_CONST_SELECT_3LD(func_name, ce_func, rt_func, type, ...) \
+	FLOOR_CONST_SELECT(FLOOR_CONST_SELECT_ARG_EXP_3, FLOOR_CONST_SELECT_ARG_TYPE_EXP_3LD, FLOOR_CONST_SELECT_EIF_EXP_3, func_name, ce_func, rt_func, type, "_3ld" __VA_ARGS__)
 	
 	// standard functions:
 	FLOOR_CONST_SELECT_2(fmod, const_math::fmod, std::fmod, float)
@@ -1635,12 +1650,13 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, float)
 	FLOOR_CONST_SELECT_1(rsqrt, const_math::rsqrt, const_math::native_rsqrt, float)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, float)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, float)
+	FLOOR_CONST_SELECT_1(saturate, const_math::saturate, rt_math::saturate, float)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, float)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, float)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, float)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, float)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, float)
+	FLOOR_CONST_SELECT_3(interpolate, const_math::interpolate, rt_math::interpolate, float)
 	FLOOR_CONST_SELECT_1(fractional, const_math::fractional, rt_math::fractional, float)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, float)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, float)
@@ -1651,12 +1667,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, int8_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, int8_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, int8_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, int8_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, int8_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, int8_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, int8_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, int8_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, int8_t)
+	FLOOR_CONST_SELECT_3H(interpolate, const_math::interpolate, rt_math::interpolate, int8_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, int8_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, int8_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, int8_t)
@@ -1667,12 +1683,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, int16_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, int16_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, int16_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, int16_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, int16_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, int16_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, int16_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, int16_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, int16_t)
+	FLOOR_CONST_SELECT_3H(interpolate, const_math::interpolate, rt_math::interpolate, int16_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, int16_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, int16_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, int16_t)
@@ -1683,12 +1699,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, int32_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, int32_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, int32_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, int32_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, int32_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, int32_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, int32_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, int32_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, int32_t)
+	FLOOR_CONST_SELECT_3F(interpolate, const_math::interpolate, rt_math::interpolate, int32_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, int32_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, int32_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, int32_t)
@@ -1699,12 +1715,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, int64_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, int64_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, int64_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, int64_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, int64_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, int64_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, int64_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, int64_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, int64_t)
+	FLOOR_CONST_SELECT_3D(interpolate, const_math::interpolate, rt_math::interpolate, int64_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, int64_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, int64_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, int64_t)
@@ -1715,12 +1731,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, uint8_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, uint8_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, uint8_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, uint8_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, uint8_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, uint8_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, uint8_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, uint8_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, uint8_t)
+	FLOOR_CONST_SELECT_3H(interpolate, const_math::interpolate, rt_math::interpolate, uint8_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, uint8_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, uint8_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, uint8_t)
@@ -1731,12 +1747,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, uint16_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, uint16_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, uint16_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, uint16_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, uint16_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, uint16_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, uint16_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, uint16_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, uint16_t)
+	FLOOR_CONST_SELECT_3H(interpolate, const_math::interpolate, rt_math::interpolate, uint16_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, uint16_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, uint16_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, uint16_t)
@@ -1747,12 +1763,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, uint32_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, uint32_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, uint32_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, uint32_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, uint32_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, uint32_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, uint32_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, uint32_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, uint32_t)
+	FLOOR_CONST_SELECT_3F(interpolate, const_math::interpolate, rt_math::interpolate, uint32_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, uint32_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, uint32_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, uint32_t)
@@ -1763,12 +1779,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, uint64_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, uint64_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, uint64_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, uint64_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, uint64_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, uint64_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, uint64_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, uint64_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, uint64_t)
+	FLOOR_CONST_SELECT_3D(interpolate, const_math::interpolate, rt_math::interpolate, uint64_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, uint64_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, uint64_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, uint64_t)
@@ -1779,12 +1795,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, bool)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, bool)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, bool)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, bool)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, bool)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, bool)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, bool)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, bool)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, bool)
+	FLOOR_CONST_SELECT_3H(interpolate, const_math::interpolate, rt_math::interpolate, bool)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, bool)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, bool)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, bool)
@@ -1795,12 +1811,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, __int128_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, __int128_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, __int128_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, __int128_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, __int128_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, __int128_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, __int128_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, __int128_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, __int128_t)
+	FLOOR_CONST_SELECT_3LD(interpolate, const_math::interpolate, rt_math::interpolate, __int128_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, __int128_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, __int128_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, __int128_t)
@@ -1811,12 +1827,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, __uint128_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, __uint128_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, __uint128_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, __uint128_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, __uint128_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, __uint128_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, __uint128_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, __uint128_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, __uint128_t)
+	FLOOR_CONST_SELECT_3LD(interpolate, const_math::interpolate, rt_math::interpolate, __uint128_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, __uint128_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, __uint128_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, __uint128_t)
@@ -1829,12 +1845,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, ssize_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, ssize_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, ssize_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, ssize_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, ssize_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, ssize_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, ssize_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, ssize_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, ssize_t)
+	FLOOR_CONST_SELECT_3D(interpolate, const_math::interpolate, rt_math::interpolate, ssize_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, ssize_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, ssize_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, ssize_t)
@@ -1846,12 +1862,12 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(min, const_math::min, rt_math::min, size_t)
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, size_t)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, size_t)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, size_t)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, size_t)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, size_t)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, size_t)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, size_t)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, size_t)
+	FLOOR_CONST_SELECT_3D(interpolate, const_math::interpolate, rt_math::interpolate, size_t)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, size_t)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, size_t)
 	FLOOR_CONST_SELECT_1(popcount, const_math::popcount, rt_math::popcount, size_t)
@@ -1865,12 +1881,13 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, double)
 	FLOOR_CONST_SELECT_1(rsqrt, const_math::rsqrt, const_math::native_rsqrt, double)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, double)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, double)
+	FLOOR_CONST_SELECT_1(saturate, const_math::saturate, rt_math::saturate, double)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, double)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, double)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, double)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, double)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, double)
+	FLOOR_CONST_SELECT_3(interpolate, const_math::interpolate, rt_math::interpolate, double)
 	FLOOR_CONST_SELECT_1(fractional, const_math::fractional, rt_math::fractional, double)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, double)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, double)
@@ -1884,12 +1901,13 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(max, const_math::max, rt_math::max, long double)
 	FLOOR_CONST_SELECT_1(rsqrt, const_math::rsqrt, const_math::native_rsqrt, long double)
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, long double)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, long double)
+	FLOOR_CONST_SELECT_1(saturate, const_math::saturate, rt_math::saturate, long double)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, long double)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, long double)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, long double)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, long double)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, long double)
+	FLOOR_CONST_SELECT_3(interpolate, const_math::interpolate, rt_math::interpolate, long double)
 	FLOOR_CONST_SELECT_1(fractional, const_math::fractional, rt_math::fractional, long double)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, long double)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, long double)
@@ -1933,12 +1951,13 @@ namespace fl::math {
 	FLOOR_CONST_SELECT_2(copysign, const_math::copysign, std::copysign, half)
 	
 	FLOOR_CONST_SELECT_3(clamp, const_math::clamp, rt_math::clamp, half)
-	FLOOR_CONST_SELECT_2(clamp, const_math::clamp, rt_math::clamp, half)
+	FLOOR_CONST_SELECT_1(saturate, const_math::saturate, rt_math::saturate, half)
 	FLOOR_CONST_SELECT_2(wrap, const_math::wrap, rt_math::wrap, half)
 	FLOOR_CONST_SELECT_2(swrap, const_math::swrap, rt_math::swrap, half)
 	FLOOR_CONST_SELECT_2(mwrap, const_math::mwrap, rt_math::mwrap, half)
 	FLOOR_CONST_SELECT_2(mswrap, const_math::mswrap, rt_math::mswrap, half)
 	FLOOR_CONST_SELECT_3(shmwrap, const_math::shmwrap, rt_math::shmwrap, half)
+	FLOOR_CONST_SELECT_3(interpolate, const_math::interpolate, rt_math::interpolate, half)
 	FLOOR_CONST_SELECT_1(fractional, const_math::fractional, rt_math::fractional, half)
 	FLOOR_CONST_SELECT_1(clz, const_math::clz, rt_math::clz, half)
 	FLOOR_CONST_SELECT_1(ctz, const_math::ctz, rt_math::ctz, half)
@@ -1950,6 +1969,13 @@ namespace fl::math {
 #undef FLOOR_CONST_SELECT_ARG_EXP_1
 #undef FLOOR_CONST_SELECT_ARG_EXP_2
 #undef FLOOR_CONST_SELECT_ARG_EXP_3
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_1
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_2
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_3
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_3H
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_3F
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_3D
+#undef FLOOR_CONST_SELECT_ARG_TYPE_EXP_3LD
 #undef FLOOR_CONST_SELECT_EIF_EXP_1
 #undef FLOOR_CONST_SELECT_EIF_EXP_2
 #undef FLOOR_CONST_SELECT_EIF_EXP_3
@@ -1962,6 +1988,10 @@ namespace fl::math {
 #undef FLOOR_CONST_SELECT_1
 #undef FLOOR_CONST_SELECT_2
 #undef FLOOR_CONST_SELECT_3
+#undef FLOOR_CONST_SELECT_3H
+#undef FLOOR_CONST_SELECT_3F
+#undef FLOOR_CONST_SELECT_3D
+#undef FLOOR_CONST_SELECT_3LD
 	
 } // namespace fl::math
 

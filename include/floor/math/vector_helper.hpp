@@ -66,10 +66,14 @@ template <typename T> struct inf_helper {
 template <typename T> class vector_helper {
 public:
 	using integral_type = ext::integral_eqv_t<T>;
+	using floating_type = ext::floating_eqv_t<T>;
 	
 	// these have no implementation in here
 	static constexpr T min(const T& lhs, const T& rhs);
 	static constexpr T max(const T& lhs, const T& rhs);
+	static constexpr T clamp(const T& val, const T& min, const T& max);
+	static constexpr T saturate(const T& val);
+	static constexpr T interpolate(const T& lhs, const T& rhs, const floating_type& interp);
 	static constexpr T modulo(const T& lhs, const T& rhs);
 	static constexpr T sqrt(const T& val);
 	static constexpr T rsqrt(const T& val);
@@ -145,6 +149,13 @@ static func_constexpr auto func_name (const scalar_type& lhs, const integral_typ
 static func_constexpr auto func_name (const scalar_type& a, const scalar_type& b, const scalar_type& c) { \
 	return func_impl; \
 }
+//! macro that defines a static "func_constexpr" function, taking three arguments (a and b = scalar_type, c = floating_type),
+//! with the name "func_name"
+#define FLOOR_VH_FUNC_IMPL_3_FP(func_name, func_constexpr, func_impl, ...) \
+static func_constexpr auto func_name (const scalar_type& a, const scalar_type& b, const floating_type& c) { \
+	__VA_ARGS__ ; \
+	return func_impl; \
+}
 
 //! implements the vector_helper class for a specific "vh_type" and it's function implementations
 #define FLOOR_VH_IMPL(vh_type, func_impl) \
@@ -154,6 +165,7 @@ public: \
 	using signed_type = ext::signed_eqv_t<vh_type>; \
 	using sized_unsigned_type = ext::sized_unsigned_int_eqv_t<vh_type>; \
 	using integral_type = ext::integral_eqv_t<vh_type>; \
+	using floating_type = ext::floating_eqv_t<vh_type>; \
 	static constexpr const scalar_type scalar_zero { (scalar_type)0 }; \
 	static constexpr const scalar_type scalar_one { (scalar_type)1 }; \
 	static constexpr const scalar_type scalar_nan { nan_helper<scalar_type>::scalar_nan }; \
@@ -174,9 +186,12 @@ protected: \
 //              -> bool, int8_t, int16_t, int32_t, int64_t, uint8_t, uint16_t, uint32_t, uint64_t
 // float base types: half, float, double, long double
 
-#define FLOOR_VH_IMPL_DEF_FLOAT(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(float, \
+#define FLOOR_VH_IMPL_DEF_FLOAT(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(float, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, math::__saturate(val)) \
+F3(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
 F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
@@ -222,9 +237,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_DOUBLE(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(double, \
+#define FLOOR_VH_IMPL_DEF_DOUBLE(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(double, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, math::__saturate(val)) \
+F3(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
 F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
@@ -270,9 +288,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_LDOUBLE(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(long double, \
+#define FLOOR_VH_IMPL_DEF_LDOUBLE(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(long double, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, math::__saturate(val)) \
+F3(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
 F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
@@ -318,9 +339,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_HALF(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(half, \
+#define FLOOR_VH_IMPL_DEF_HALF(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(half, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, math::__saturate(val)) \
+F3(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, math::__fmod(lhs, rhs)) \
 F2(mfmod, constexpr, math::__mfmod(lhs, rhs)) \
 F1(sqrt, constexpr, math::__sqrt(val)) \
@@ -366,9 +390,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_INT32(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(int32_t, \
+#define FLOOR_VH_IMPL_DEF_INT32(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(int32_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -413,9 +440,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_UINT32(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(uint32_t, \
+#define FLOOR_VH_IMPL_DEF_UINT32(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(uint32_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -460,9 +490,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_INT8(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(int8_t, \
+#define FLOOR_VH_IMPL_DEF_INT8(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(int8_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, scalar_type(lhs % rhs)) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -507,9 +540,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_UINT8(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(uint8_t, \
+#define FLOOR_VH_IMPL_DEF_UINT8(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(uint8_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, scalar_type(lhs % rhs)) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -554,9 +590,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_INT16(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(int16_t, \
+#define FLOOR_VH_IMPL_DEF_INT16(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(int16_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, scalar_type(lhs % rhs)) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -601,9 +640,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_UINT16(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(uint16_t, \
+#define FLOOR_VH_IMPL_DEF_UINT16(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(uint16_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, scalar_type(lhs % rhs)) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -648,9 +690,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_INT64(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(int64_t, \
+#define FLOOR_VH_IMPL_DEF_INT64(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(int64_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -695,9 +740,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_UINT64(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(uint64_t, \
+#define FLOOR_VH_IMPL_DEF_UINT64(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(uint64_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -742,9 +790,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_SSIZE_T(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(ssize_t, \
+#define FLOOR_VH_IMPL_DEF_SSIZE_T(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(ssize_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -789,9 +840,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_SIZE_T(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(size_t, \
+#define FLOOR_VH_IMPL_DEF_SIZE_T(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(size_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -836,9 +890,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_INT128(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(__int128_t, \
+#define FLOOR_VH_IMPL_DEF_INT128(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(__int128_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -883,9 +940,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, math::__copysign(lhs, rhs)) \
 )
 
-#define FLOOR_VH_IMPL_DEF_UINT128(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(__uint128_t, \
+#define FLOOR_VH_IMPL_DEF_UINT128(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(__uint128_t, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, lhs % rhs) \
 F1(sqrt, constexpr, (scalar_type)math::__sqrt((const_math::max_rt_fp_type)val)) \
 F1(rsqrt, constexpr, val) \
@@ -930,9 +990,12 @@ F1(parity, constexpr, math::__parity(val)) \
 F2(copysign, constexpr, lhs) \
 )
 
-#define FLOOR_VH_IMPL_DEF_BOOL(F1, F2, F2_INT, F3) FLOOR_VH_IMPL(bool, \
+#define FLOOR_VH_IMPL_DEF_BOOL(F1, F2, F2_INT, F3, F3_FP) FLOOR_VH_IMPL(bool, \
 F2(min, constexpr, math::__min(lhs, rhs)) \
 F2(max, constexpr, math::__max(lhs, rhs)) \
+F3(clamp, constexpr, math::__clamp(a, b, c)) \
+F1(saturate, constexpr, val) \
+F3_FP(interpolate, constexpr, math::__interpolate(a, b, c)) \
 F2(modulo, constexpr, scalar_type(lhs % rhs)) \
 F1(sqrt, constexpr, val) \
 F1(rsqrt, constexpr, val) \
@@ -983,33 +1046,33 @@ FLOOR_IGNORE_WARNING(unused-parameter)
 
 namespace fl {
 
-FLOOR_VH_IMPL_DEF_FLOAT(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_FLOAT(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #if !defined(FLOOR_DEVICE_NO_DOUBLE)
-FLOOR_VH_IMPL_DEF_DOUBLE(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_DOUBLE(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #endif
 #if !defined(FLOOR_DEVICE) || (defined(FLOOR_DEVICE_HOST_COMPUTE) && !defined(FLOOR_DEVICE_HOST_COMPUTE_IS_DEVICE))
-FLOOR_VH_IMPL_DEF_LDOUBLE(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_LDOUBLE(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #endif
-FLOOR_VH_IMPL_DEF_HALF(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_INT32(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_UINT32(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_INT8(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_UINT8(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_INT16(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_UINT16(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_INT64(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_UINT64(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_HALF(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_INT32(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_UINT32(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_INT8(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_UINT8(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_INT16(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_UINT16(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_INT64(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_UINT64(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #if !defined(FLOOR_DEVICE) || (defined(FLOOR_DEVICE_HOST_COMPUTE) && !defined(FLOOR_DEVICE_HOST_COMPUTE_IS_DEVICE))
-FLOOR_VH_IMPL_DEF_INT128(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
-FLOOR_VH_IMPL_DEF_UINT128(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_INT128(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
+FLOOR_VH_IMPL_DEF_UINT128(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #endif
-FLOOR_VH_IMPL_DEF_BOOL(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_BOOL(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 
 #if defined(__APPLE__)
-FLOOR_VH_IMPL_DEF_SSIZE_T(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_SSIZE_T(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #endif
 #if defined(__APPLE__) || defined(FLOOR_DEVICE_CUDA)
-FLOOR_VH_IMPL_DEF_SIZE_T(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3)
+FLOOR_VH_IMPL_DEF_SIZE_T(FLOOR_VH_FUNC_IMPL_1, FLOOR_VH_FUNC_IMPL_2, FLOOR_VH_FUNC_IMPL_2_INT, FLOOR_VH_FUNC_IMPL_3, FLOOR_VH_FUNC_IMPL_3_FP)
 #endif
 
 } // namespace fl

@@ -27,6 +27,17 @@
 // we have support for 32-bit float fractional
 #define FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32 1
 
+// we have support for 16-/32-bit saturate
+#define FLOOR_DEVICE_INFO_HAS_SATURATE_F16 1
+#define FLOOR_DEVICE_INFO_HAS_SATURATE_F32 1
+
+// we have support for native clamp functions
+#define FLOOR_DEVICE_INFO_HAS_CLAMP 1
+
+// we have support for 16-/32-bit interpolate
+#define FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F16 1
+#define FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F32 1
+
 namespace std {
 	// straightforward wrapping, use the fast_* version when possible
 	const_func metal_func float sqrt(float) asm("air.fast_sqrt.f32");
@@ -123,8 +134,10 @@ namespace fl {
 // non-standard bit counting functions (don't use these directly, use math::func instead)
 const_func metal_func uint16_t air_rt_clz(uint16_t, bool undef = false) asm("air.clz.i16");
 const_func metal_func uint32_t air_rt_clz(uint32_t, bool undef = false) asm("air.clz.i32");
+const_func metal_func uint64_t air_rt_clz(uint64_t, bool undef = false) asm("air.clz.i64");
 const_func metal_func uint16_t air_rt_ctz(uint16_t, bool undef = false) asm("air.ctz.i16");
 const_func metal_func uint32_t air_rt_ctz(uint32_t, bool undef = false) asm("air.ctz.i32");
+const_func metal_func uint64_t air_rt_ctz(uint64_t, bool undef = false) asm("air.ctz.i64");
 
 const_func metal_func int8_t floor_rt_min(int8_t, int8_t) asm("air.min.s.i8");
 const_func metal_func uint8_t floor_rt_min(uint8_t, uint8_t) asm("air.min.u.i8");
@@ -136,6 +149,7 @@ const_func metal_func int64_t floor_rt_min(int64_t x, int64_t y) { return x <= y
 const_func metal_func uint64_t floor_rt_min(uint64_t x, uint64_t y) { return x <= y ? x : y; }
 const_func metal_func half floor_rt_min(half, half) asm("air.fmin.f16");
 const_func metal_func float floor_rt_min(float, float) asm("air.fast_fmin.f32");
+
 const_func metal_func int8_t floor_rt_max(int8_t, int8_t) asm("air.max.s.i8");
 const_func metal_func uint8_t floor_rt_max(uint8_t, uint8_t) asm("air.max.u.i8");
 const_func metal_func int16_t floor_rt_max(int16_t, int16_t) asm("air.max.s.i16");
@@ -147,6 +161,20 @@ const_func metal_func uint64_t floor_rt_max(uint64_t x, uint64_t y) { return x >
 const_func metal_func half floor_rt_max(half, half) asm("air.fmax.f16");
 const_func metal_func float floor_rt_max(float, float) asm("air.fast_fmax.f32");
 
+const_func metal_func int8_t floor_rt_clamp(int8_t, int8_t, int8_t) asm("air.clamp.s.i8");
+const_func metal_func uint8_t floor_rt_clamp(uint8_t, uint8_t, uint8_t) asm("air.clamp.u.i8");
+const_func metal_func int16_t floor_rt_clamp(int16_t, int16_t, int16_t) asm("air.clamp.s.i16");
+const_func metal_func uint16_t floor_rt_clamp(uint16_t, uint16_t, uint16_t) asm("air.clamp.u.i16");
+const_func metal_func int32_t floor_rt_clamp(int32_t, int32_t, int32_t) asm("air.clamp.s.i32");
+const_func metal_func uint32_t floor_rt_clamp(uint32_t, uint32_t, uint32_t) asm("air.clamp.u.i32");
+const_func metal_func int64_t floor_rt_clamp(int64_t, int64_t, int64_t) asm("air.clamp.s.i64");
+const_func metal_func uint64_t floor_rt_clamp(uint64_t, uint64_t, uint64_t) asm("air.clamp.u.i64");
+const_func metal_func half floor_rt_clamp(half, half, half) asm("air.clamp.f16");
+const_func metal_func float floor_rt_clamp(float, float, float) asm("air.fast_clamp.f32");
+
+const_func metal_func half floor_rt_saturate(half) asm("air.saturate.f16");
+const_func metal_func float floor_rt_saturate(float) asm("air.saturate.f32");
+
 const_func floor_inline_always metal_func uint16_t floor_rt_clz(uint16_t x) {
 	return air_rt_clz(x);
 }
@@ -154,11 +182,7 @@ const_func floor_inline_always metal_func uint32_t floor_rt_clz(uint32_t x) {
 	return air_rt_clz(x);
 }
 const_func floor_inline_always metal_func uint64_t floor_rt_clz(uint64_t x) {
-	const auto upper = uint32_t(x >> 32ull);
-	const auto lower = uint32_t(x & 0xFFFFFFFFull);
-	const auto clz_upper = floor_rt_clz(upper);
-	const auto clz_lower = floor_rt_clz(lower);
-	return (clz_upper < 32 ? clz_upper : (clz_upper + clz_lower));
+	return air_rt_clz(x);
 }
 const_func floor_inline_always metal_func uint16_t floor_rt_ctz(uint16_t x) {
 	return air_rt_ctz(x);
@@ -167,19 +191,11 @@ const_func floor_inline_always metal_func uint32_t floor_rt_ctz(uint32_t x) {
 	return air_rt_ctz(x);
 }
 const_func floor_inline_always metal_func uint64_t floor_rt_ctz(uint64_t x) {
-	const auto upper = uint32_t(x >> 32ull);
-	const auto lower = uint32_t(x & 0xFFFFFFFFull);
-	const auto ctz_upper = floor_rt_ctz(upper);
-	const auto ctz_lower = floor_rt_ctz(lower);
-	return (ctz_lower < 32 ? ctz_lower : (ctz_upper + ctz_lower));
+	return air_rt_ctz(x);
 }
 const_func metal_func uint16_t floor_rt_popcount(uint16_t) asm("air.popcount.i16");
 const_func metal_func uint32_t floor_rt_popcount(uint32_t) asm("air.popcount.i32");
-const_func floor_inline_always metal_func uint64_t floor_rt_popcount(uint64_t x) {
-	const auto upper = uint32_t(x >> 32ull);
-	const auto lower = uint32_t(x & 0xFFFFFFFFull);
-	return floor_rt_popcount(upper) + floor_rt_popcount(lower);
-}
+const_func metal_func uint64_t floor_rt_popcount(uint64_t) asm("air.popcount.i64");
 const_func metal_func uint32_t floor_rt_reverse_bits(uint32_t) asm("air.reverse_bits.i32");
 const_func metal_func uint64_t floor_rt_reverse_bits(uint64_t value) {
 	const auto low_rev = floor_rt_reverse_bits(uint32_t(value));
@@ -188,6 +204,9 @@ const_func metal_func uint64_t floor_rt_reverse_bits(uint64_t value) {
 }
 
 const_func metal_func float floor_rt_fractional(float) asm("air.fast_fract.f32");
+
+const_func metal_func half floor_rt_interpolate(half, half, half) asm("air.mix.f16");
+const_func metal_func float floor_rt_interpolate(float, float, float) asm("air.mix.f32");
 
 } // namespace fl
 

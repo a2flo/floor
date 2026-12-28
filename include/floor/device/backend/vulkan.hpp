@@ -27,6 +27,13 @@
 // we have support for 32-bit float fractional
 #define FLOOR_DEVICE_INFO_HAS_FRACTIONAL_32 1
 
+// we have support for native clamp functions
+#define FLOOR_DEVICE_INFO_HAS_CLAMP 1
+
+// we have support for 16-/32-bit interpolate
+#define FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F16 1
+#define FLOOR_DEVICE_INFO_HAS_INTERPOLATE_F32 1
+
 // similar to Metal, Vulkan id handling functions will be handled on the compiler side and replaced with builtin variables
 FLOOR_GLOBAL_ID_RANGE_ATTR const_func uint32_t get_global_id(uint32_t dim) asm("floor.builtin.global_id.i32");
 FLOOR_GLOBAL_SIZE_RANGE_ATTR const_func uint32_t get_global_size(uint32_t dim) asm("floor.builtin.global_size.i32");
@@ -97,7 +104,21 @@ inline const_func uint64_t floor_rt_popcount(uint64_t x) {
 	return floor_rt_popcount(uint32_t(x)) + floor_rt_popcount(uint32_t(x >> 32ull));
 }
 
+const_func int8_t floor_rt_clamp(int8_t, int8_t, int8_t) asm("floor.clamp.s8");
+const_func uint8_t floor_rt_clamp(uint8_t, uint8_t, uint8_t) asm("floor.clamp.u8");
+const_func int16_t floor_rt_clamp(int16_t, int16_t, int16_t) asm("floor.clamp.s16");
+const_func uint16_t floor_rt_clamp(uint16_t, uint16_t, uint16_t) asm("floor.clamp.u16");
+const_func int32_t floor_rt_clamp(int32_t, int32_t, int32_t) asm("floor.clamp.s32");
+const_func uint32_t floor_rt_clamp(uint32_t, uint32_t, uint32_t) asm("floor.clamp.u32");
+const_func int64_t floor_rt_clamp(int64_t, int64_t, int64_t) asm("floor.clamp.s64");
+const_func uint64_t floor_rt_clamp(uint64_t, uint64_t, uint64_t) asm("floor.clamp.u64");
+const_func half floor_rt_clamp(half, half, half) asm("floor.clamp.f16");
+const_func float floor_rt_clamp(float, float, float) asm("floor.clamp.f32");
+
 const_func float floor_rt_fractional(float) asm("floor.fractional.f32");
+
+const_func half floor_rt_interpolate(half, half, half) asm("floor.interpolate.f16");
+const_func float floor_rt_interpolate(float, float, float) asm("floor.interpolate.f32");
 
 } // namespace fl
 

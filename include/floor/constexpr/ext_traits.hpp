@@ -182,6 +182,24 @@ namespace fl::ext {
 	
 	template <typename T> using integral_eqv_t = typename integral_eqv<T>::type;
 	
+	//! the floating point equivalent to T
+	template <typename T> struct floating_eqv;
+	template <typename fp_type>
+	requires(ext::is_floating_point_v<fp_type>)
+	struct floating_eqv<fp_type> {
+		using type = fp_type;
+	};
+	template <typename int_type>
+	requires(ext::is_integral_v<int_type>)
+	struct floating_eqv<int_type> {
+		using type = std::conditional_t<sizeof(int_type) <= 2, half,
+					 std::conditional_t<sizeof(int_type) <= 4, float,
+					 std::conditional_t<sizeof(int_type) <= 8, double, long double>>>;
+	};
+	
+	template <typename T> using floating_eqv_t = typename floating_eqv<T>::type;
+	
+	
 	//! numeric_limits extension
 	template <typename T> struct limits;
 	template <typename stl_arith_type>

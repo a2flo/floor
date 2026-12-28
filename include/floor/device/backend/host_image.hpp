@@ -100,7 +100,7 @@ namespace host_image_impl {
 			} else {
 				// clamp to [0, image_dim - 1]
 				return vector_n<uint32_t, coord_type::dim()> {
-					(coord + offset).clamped(image_dim_to_coord_dim<coord_type::dim()>(level_info.clamp_dim_int))
+					(coord + offset).clamped(coord_type {}, image_dim_to_coord_dim<coord_type::dim()>(level_info.clamp_dim_int))
 				};
 			}
 		}
@@ -132,7 +132,8 @@ namespace host_image_impl {
 			} else {
 				// clamp to [0, image_dim - 1]
 				return vector_n<uint32_t, coord_type::dim()> {
-					int3(int(coord.x) + offset.x, int(coord.y) + offset.y, int(coord.z)).clamped(image_dim_to_coord_dim<coord_type::dim()>(level_info.clamp_dim_int))
+					int3(int(coord.x) + offset.x, int(coord.y) + offset.y, int(coord.z))
+						.clamped(int3 {}, image_dim_to_coord_dim<coord_type::dim()>(level_info.clamp_dim_int))
 				};
 			}
 		}
@@ -153,11 +154,11 @@ namespace host_image_impl {
 				// * wrap around image dim and clamp to [0, image dim), taking care of out-of-bounds access and the case that
 				//   floor(image_dim) != image_dim - 1, but floor(nextafter(image_dim, 0.0)) == image_dim -1
 				// * convert to uint (equivalent to floor(x))
-				return vector_n<uint32_t, coord_type::dim()> { (coord * fdim + coord_type(offset)).wrap(fdim).clamp(fdim_excl) };
+				return vector_n<uint32_t, coord_type::dim()> { (coord * fdim + coord_type(offset)).wrap(fdim).clamp(decltype(fdim_excl) {}, fdim_excl) };
 			} else if constexpr (sample_repeat_mirrored) {
 				const auto coord_offset = coord * fdim + coord_type(offset);
 				const auto mirrored = (((coord_offset / fdim) % 2.0f) >= 1.0f).template cast<float>();
-				const auto repeat_coord = coord_offset.wrapped(fdim).clamped(fdim_excl);
+				const auto repeat_coord = coord_offset.wrapped(fdim).clamped(decltype(fdim_excl) {}, fdim_excl);
 				return vector_n<uint32_t, coord_type::dim()> {
 					// select based on "mirrored"
 					(repeat_coord) * (1 - mirrored) /* !mirrored */ + (fdim_excl - repeat_coord) * mirrored /* mirrored */
@@ -169,7 +170,7 @@ namespace host_image_impl {
 				// * clamp to [0, image dim), taking care of out-of-bounds access and the case that
 				//   floor(image_dim) != image_dim - 1, but floor(nextafter(image_dim, 0.0)) == image_dim -1
 				// * convert to uint (equivalent to floor(x))
-				return vector_n<uint32_t, coord_type::dim()> { (coord * fdim + coord_type(offset)).clamp(fdim_excl) };
+				return vector_n<uint32_t, coord_type::dim()> { (coord * fdim + coord_type(offset)).clamp(decltype(fdim_excl) {}, fdim_excl) };
 			}
 		}
 		
@@ -189,13 +190,13 @@ namespace host_image_impl {
 				// and not a point in 2D coordinate space
 				// -> assume user defined a proper multiple and use as-is (doesn't affect layer), but wrap+clamp the 2D coordinate
 				return vector_n<uint32_t, coord_type::dim()> {
-					(coord_layer.first * fdim + float2(offset)).wrap(fdim).clamp(fdim_excl),
+					(coord_layer.first * fdim + float2(offset)).wrap(fdim).clamp(decltype(fdim_excl) {}, fdim_excl),
 					coord_layer.second
 				};
 			} else if constexpr (sample_repeat_mirrored) {
 				const auto coord_offset = coord_layer.first * fdim + float2(offset);
 				const auto mirrored = (((coord_offset / fdim) % 2.0f) >= 1.0f).template cast<float>();
-				const auto repeat_coord = coord_offset.wrapped(fdim).clamped(fdim_excl);
+				const auto repeat_coord = coord_offset.wrapped(fdim).clamped(decltype(fdim_excl) {}, fdim_excl);
 				return vector_n<uint32_t, coord_type::dim()> {
 					// select based on "mirrored"
 					(repeat_coord) * (1 - mirrored) /* !mirrored */ + (fdim_excl - repeat_coord) * mirrored /* mirrored */,
@@ -203,7 +204,7 @@ namespace host_image_impl {
 				};
 			} else {
 				return vector_n<uint32_t, coord_type::dim()> {
-					(coord_layer.first * fdim + float2(offset)).clamp(fdim_excl),
+					(coord_layer.first * fdim + float2(offset)).clamp(decltype(fdim_excl) {}, fdim_excl),
 					coord_layer.second
 				};
 			}
