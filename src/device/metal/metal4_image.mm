@@ -474,7 +474,7 @@ bool metal4_image::create_internal(const bool copy_host_data, const device_queue
 			// manually create the mip-map chain if this was specified
 			// NOTE: can only generate mip-maps on-the-fly for uncompressed image data (compressed is not renderable)
 			//       -> compressed + generate_mip_maps already fails at image creation
-			generate_mip_map_chain(cqueue);
+			auto_generate_mip_map_chain(cqueue);
 		}
 		
 #if FLOOR_METAL_DEBUG_RS
@@ -684,7 +684,7 @@ bool metal4_image::write(const device_queue& cqueue, const void* src, const size
 		}, shim_image_type);
 		
 		// update mip-map chain
-		generate_mip_map_chain(cqueue);
+		auto_generate_mip_map_chain(cqueue);
 		
 		return success;
 	}
@@ -955,7 +955,7 @@ bool metal4_image::unmap(const device_queue& cqueue, void* floor_nullable __attr
 			host_shim_buffer = nullptr;
 			
 			// update mip-map chain
-			generate_mip_map_chain(cqueue);
+			auto_generate_mip_map_chain(cqueue);
 		}
 	}
 	
@@ -966,11 +966,6 @@ bool metal4_image::unmap(const device_queue& cqueue, void* floor_nullable __attr
 }
 
 void metal4_image::generate_mip_map_chain(const device_queue& cqueue) {
-	// nothing to do here?
-	if (!is_mip_mapped || mip_level_count == 1 || !generate_mip_maps) {
-		return;
-	}
-	
 #if 0 // NOTE: disabled until Apple fixes their sh...
 	@autoreleasepool {
 		MTL4_CMD_BLOCK_RET((const metal4_queue&)cqueue, "gen_mip_chain", ({

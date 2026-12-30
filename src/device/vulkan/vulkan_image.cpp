@@ -564,9 +564,7 @@ bool vulkan_image::write(const device_queue& cqueue, const void* src, const size
 	}), true);
 	
 	// update mip-map chain
-	if (generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	return true;
 }
@@ -601,10 +599,9 @@ bool vulkan_image::unmap(const device_queue& cqueue, void* __attribute__((aligne
 	
 	// manually create mip-map chain
 	if (!discard &&
-		generate_mip_maps &&
 		(has_flag<MEMORY_MAP_FLAG::WRITE>(iter->second.flags) ||
 		 has_flag<MEMORY_MAP_FLAG::WRITE_INVALIDATE>(iter->second.flags))) {
-		generate_mip_map_chain(cqueue);
+		auto_generate_mip_map_chain(cqueue);
 	}
 	
 	return true;

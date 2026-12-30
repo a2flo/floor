@@ -738,9 +738,7 @@ bool metal_image::write(const device_queue& cqueue, const void* src, const size_
 #endif
 		
 		// update mip-map chain
-		if (generate_mip_maps) {
-			generate_mip_map_chain(cqueue);
-		}
+		auto_generate_mip_map_chain(cqueue);
 		
 		return success;
 	}
@@ -1019,9 +1017,7 @@ bool metal_image::unmap(const device_queue& cqueue, void* floor_nullable __attri
 			host_shim_buffer = nullptr;
 			
 			// update mip-map chain
-			if (generate_mip_maps) {
-				generate_mip_map_chain(cqueue);
-			}
+			auto_generate_mip_map_chain(cqueue);
 		}
 	}
 	

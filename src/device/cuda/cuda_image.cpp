@@ -525,9 +525,7 @@ bool cuda_image::create_internal(const bool copy_host_data, const device_queue& 
 	}
 	
 	// manually create mip-map chain
-	if (generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	return true;
 }
@@ -659,9 +657,7 @@ bool cuda_image::write(const device_queue& cqueue, const void* src, const size_t
 	CU_CALL_RET(cu_stream_synchronize(stream), "failed to finish (synchronize) queue", false)
 	
 	// update mip-map chain
-	if (generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	return true;
 }
@@ -795,9 +791,7 @@ bool cuda_image::unmap(const device_queue& cqueue, void* __attribute__((aligned(
 		});
 		
 		// update mip-map chain
-		if (generate_mip_maps) {
-			generate_mip_map_chain(cqueue);
-		}
+		auto_generate_mip_map_chain(cqueue);
 	}
 	
 	// free host memory again and remove the mapping

@@ -158,8 +158,11 @@ public:
 												const IMAGE_TYPE image_type_override = IMAGE_TYPE::NONE,
 												const char* debug_label = nullptr) const;
 	
-	//! creates the mip-map chain for this image (if not manually generating mip-maps)
+	//! creates the mip-map chain for this image
+	//! NOTE: this may be called even when manually handling mip-maps otherwise (this will overwrite them)
 	virtual void generate_mip_map_chain(const device_queue& cqueue);
+	//! creates the mip-map chain for this image (if automatic mip-map generation is enabled)
+	virtual void auto_generate_mip_map_chain(const device_queue& cqueue);
 	
 	//! for debugging purposes: dump IMAGE_TYPE information into a human-readable string
 	static std::string image_type_to_string(const IMAGE_TYPE& type);
@@ -546,6 +549,11 @@ protected:
 	const uint32_t mip_level_count;
 	const size_t image_data_size;
 	const uint32_t layer_count;
+	
+	//! returns true if mip-maps should be auto-generated
+	bool should_generate_mip_maps() const {
+		return (generate_mip_maps && is_mip_mapped && mip_level_count > 1u);
+	}
 	
 	// NOTE: only one of these can be active at a time
 	union {

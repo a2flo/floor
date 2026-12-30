@@ -208,9 +208,7 @@ bool opencl_image::create_internal(const bool copy_host_data, const device_queue
 	}
 	
 	// manually create mip-map chain
-	if(generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	return true;
 }
@@ -382,10 +380,9 @@ bool opencl_image::unmap(const device_queue& cqueue, void* __attribute__((aligne
 	
 	if (!discard) {
 		// manually create mip-map chain (only if mapping was write/write_invalidate)
-		if (generate_mip_maps &&
-			(has_flag<MEMORY_MAP_FLAG::WRITE>(iter->second.flags) ||
-			 has_flag<MEMORY_MAP_FLAG::WRITE_INVALIDATE>(iter->second.flags))) {
-			generate_mip_map_chain(cqueue);
+		if (has_flag<MEMORY_MAP_FLAG::WRITE>(iter->second.flags) ||
+			has_flag<MEMORY_MAP_FLAG::WRITE_INVALIDATE>(iter->second.flags)) {
+			auto_generate_mip_map_chain(cqueue);
 		}
 	}
 	

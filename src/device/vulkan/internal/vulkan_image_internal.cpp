@@ -654,9 +654,7 @@ bool vulkan_image_internal::create_internal(const bool copy_host_data, const dev
 	}
 	
 	// manually create mip-map chain
-	if (generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	// transition image to its defined usage (render targets already have been transitioned)
 	if (!is_render_target) {

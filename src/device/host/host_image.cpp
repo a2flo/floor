@@ -125,9 +125,7 @@ bool host_image::create_internal(const bool copy_host_data, const device_queue& 
 				   generate_mip_maps ? image_data_size : image_data_size_mip_maps);
 			
 			// manually create mip-map chain
-			if(generate_mip_maps) {
-				generate_mip_map_chain(cqueue);
-			}
+			auto_generate_mip_map_chain(cqueue);
 		}
 	}
 #if !defined(FLOOR_NO_METAL)
@@ -222,9 +220,7 @@ bool host_image::write(const device_queue& cqueue, const void* src, const size_t
 	}
 	
 	// update mip-map chain
-	if (generate_mip_maps) {
-		generate_mip_map_chain(cqueue);
-	}
+	auto_generate_mip_map_chain(cqueue);
 	
 	return true;
 }
@@ -254,9 +250,7 @@ bool host_image::unmap(const device_queue& cqueue, void* __attribute__((aligned(
 	
 	if (!discard) {
 		// manually create mip-map chain
-		if (generate_mip_maps) {
-			generate_mip_map_chain(cqueue);
-		}
+		auto_generate_mip_map_chain(cqueue);
 	}
 	
 	return true;

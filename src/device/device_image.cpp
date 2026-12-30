@@ -232,6 +232,13 @@ void device_image::build_mip_map_minification_program() const {
 	}, "minify build");
 }
 
+void device_image::auto_generate_mip_map_chain(const device_queue& cqueue) {
+	if (!should_generate_mip_maps()) {
+		return;
+	}
+	generate_mip_map_chain(cqueue);
+}
+
 void device_image::generate_mip_map_chain(const device_queue& cqueue) {
 	// load the embedded mip-map minify program/FUBAR for each context that gets here
 	static safe_mutex did_add_embedded_program_lock;
